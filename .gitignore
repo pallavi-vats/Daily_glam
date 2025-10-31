@@ -1,0 +1,15 @@
+# Service account keys
+service-account.json
+
+# Django stuff
+*.log
+*.pot
+*.pyc
+__pycache__/
+
+# Env
+.env
+
+# IDEs
+.idea/
+.vscode/

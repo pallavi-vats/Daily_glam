@@ -1,0 +1,45 @@
+[
+  {
+    "name": "Makeup",
+    "sub_categories": [
+      { "name": "Face" },
+      { "name": "Eyes" },
+      { "name": "Lips" },
+      { "name": "Nails" }
+    ]
+  },
+  {
+    "name": "Skincare",
+    "sub_categories": [
+      { "name": "Moisturizers" },
+      { "name": "Cleansers" },
+      { "name": "Serums" },
+      { "name": "Masks" }
+    ]
+  },
+  {
+    "name": "Haircare",
+    "sub_categories": [
+      { "name": "Shampoo" },
+      { "name": "Conditioner" },
+      { "name": "Hair Oil" },
+      { "name": "Hair Masks" }
+    ]
+  },
+  {
+    "name": "Fragrance",
+    "sub_categories": [
+      { "name": "Perfumes" },
+      { "name": "Body Mists" },
+      { "name": "Deodorants" }
+    ]
+  },
+  {
+    "name": "Bath & Body",
+    "sub_categories": [
+      { "name": "Body Lotions" },
+      { "name": "Shower Gels" },
+      { "name": "Soaps" }
+    ]
+  }
+]

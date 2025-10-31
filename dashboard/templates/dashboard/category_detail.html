@@ -1,0 +1,392 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}{{ category_name }} - Products - Daily Glam{% endblock %}
+
+{% block content %}
+<style>
+    .product-comparison-card {
+        border: none; /* Removed border */
+        border-radius: 8px;
+        margin-bottom: 25px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0,0,0,.08);
+        display: flex;
+        flex-direction: column;
+        transition: all .3s ease;
+    }
+    .product-comparison-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,.15) !important;
+    }
+    .product-info {
+        padding: 15px;
+        background-color: #fff;
+        border-bottom: 1px solid #f0f0f0;
+        flex-shrink: 0; 
+    }
+    .product-info h5 {
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .product-info .text-muted {
+        font-size: 0.85rem;
+    }
+    .product-image-container {
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+    }
+    .product-image-container img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: cover;
+    }
+    .offer-list {
+        padding: 0;
+        margin: 0;
+        flex-grow: 1; 
+    }
+    .offer-list-item {
+        display: flex;
+        align-items: center;
+        padding: 8px 12px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    .offer-list-item:last-child {
+        border-bottom: none;
+    }
+    .offer-price {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    .offer-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .rating {
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+    }
+    .rating .bi-star-fill { color: #ffc107; }
+    .btn-add-to-cart {
+        font-size: 0.8rem;
+        padding: .2rem .5rem;
+    }
+    .site-badge {
+        padding: 3px 8px;
+        border-radius: 5px;
+        color: #fff;
+        font-size: 0.75rem;
+        font-weight: bold;
+    }
+    .site-badge.amazon { background-color: #ff9900; }
+    .site-badge.nykaa { background-color: #ff69b4; }
+    .site-badge.purplle { background-color: #6a0dad; }
+    .site-badge.flipkart { background-color: #2874f0; }
+    .page-header {
+        border-bottom: 2px solid #f0f0f0;
+        padding-bottom: 15px;
+        margin-bottom: 30px;
+    }
+    .filter-sidebar .card-header {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+    .rating-filter .bi-star-fill { color: #ffc107; }
+</style>
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-3">
+            <div class="filter-sidebar">
+                <form method="GET" action="">
+                    <h4 class="mb-3">Filters</h4>
+
+                    <!-- Price Filter -->
+                    <div class="card mb-3">
+                        <div class="card-header">Price</div>
+                        <div class="card-body">
+                            <input type="range" class="form-range" name="max_price" min="{{ min_price|floatformat:0 }}" max="{{ max_price|floatformat:0 }}" value="{{ selected_max_price|floatformat:0 }}" id="priceRange">
+                            <div class="d-flex justify-content-between">
+                                <span>₹{{ min_price|floatformat:0 }}</span>
+                                <span id="price-range-value">₹{{ selected_max_price|floatformat:0 }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Brand Filter -->
+                    <div class="card mb-3">
+                        <div class="card-header">Brand</div>
+                        <div class="card-body" style="max-height: 200px; overflow-y: auto;">
+                            {% for brand in available_brands %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="brand" value="{{ brand.name }}" id="brand-{{ brand.id }}" {% if brand.name in selected_brands %}checked{% endif %}>
+                                <label class="form-check-label" for="brand-{{ brand.id }}">{{ brand.name }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Subcategory Filter -->
+                    <div class="card mb-3">
+                        <div class="card-header">Subcategory</div>
+                        <div class="card-body" style="max-height: 200px; overflow-y: auto;">
+                            {% for subcategory in available_subcategories %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="subcategory" value="{{ subcategory }}" id="sub-{{ forloop.counter }}" {% if subcategory == selected_subcategory %}checked{% endif %}>
+                                <label class="form-check-label" for="sub-{{ forloop.counter }}">{{ subcategory }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Rating Filter -->
+                    <div class="card mb-3 rating-filter">
+                        <div class="card-header">Rating</div>
+                        <div class="card-body">
+                            {% for i in "54321"|make_list %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="rating" value="{{ i }}" id="rating-{{ i }}" {% if i == selected_rating %}checked{% endif %}>
+                                <label class="form-check-label" for="rating-{{ i }}">
+                                    {% for j in "12345"|make_list %}
+                                        <i class="bi {% if j|add:0 <= i|add:0 %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                                    {% endfor %}
+                                    
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Apply Filters</button>
+                        <a href="{% url 'dashboard:category_detail' category_name=category_name %}" class="btn btn-secondary">Clear Filters</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center page-header">
+                <h2 class="mb-0">{{ category_name }}</h2>
+                <span class="text-muted">{{ products.count }} Products</span>
+            </div>
+
+            <div class="row" id="product-grid">
+                {% for product in products %}
+                <div class="col-lg-6 product-item mb-4">
+                    <div class="product-comparison-card h-100">
+                        <div class="product-info text-center">
+                            <div class="product-image-container mb-3">
+                                {% if product.image %}
+                                    <img src="{{ product.image }}" alt="{{ product.name }}" class="product-image">
+                                {% else %}
+                                    <img src="https://placehold.co/300x180/fce4ec/333333?text={{ product.name|urlencode }}" alt="{{ product.name }} placeholder" class="product-image">
+                                {% endif %}
+                            </div>
+                            <h5 title="{{ product.name }}">{{ product.name }}</h5>
+                            <p class="text-muted mb-2">{{ product.brand.name }}</p>
+                            <div class="product-actions mt-2 d-flex justify-content-center gap-2">
+                                <button class="btn btn-sm btn-outline-warning btn-set-alert" data-product-id="{{ product.id }}" title="Set Price Alert"><i class="bi bi-bell"></i></button>
+                                <a href="{% url 'dashboard:add_to_wishlist' product_id=product.id %}" class="btn btn-sm btn-outline-danger btn-add-to-wishlist" title="Add to Wishlist"><i class="bi bi-heart"></i></a>
+                                <button class="btn btn-sm btn-outline-secondary btn-add-to-compare" data-product-id="{{ product.id }}" title="Add to Compare"><i class="bi bi-files"></i></button>
+                                {% if product.offers.first %}
+                                <button class="btn btn-sm btn-outline-primary btn-add-to-kit" data-offer-id="{{ product.offers.first.id }}" title="Add to Kit"><i class="bi bi-box"></i></button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <ul class="offer-list list-group list-group-flush">
+                            {% for offer in product.offers.all %}
+                            <li class="offer-list-item">
+                                <span class="site-badge {{ offer.site|slugify }}">{{ offer.site }}</span>
+                                <strong class="ms-2 offer-price">₹{{ offer.price }}</strong>
+                                <div class="offer-actions ms-auto">
+                                    {% if offer.rating %}
+                                    <div class="rating">
+                                        <span class="fw-bold">{{ offer.rating|floatformat:1 }}</span>
+                                        <i class="bi bi-star-fill"></i>
+                                    </div>
+                                    {% endif %}
+                                    <button class="btn btn-sm btn-success btn-add-to-cart" data-offer-id="{{ offer.id }}">Add to Cart</button>
+                                </div>
+                            </li>
+                            {% empty %}
+                            <li class="list-group-item text-muted text-center">No online offers found.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="alert alert-info text-center">
+                        No products found matching your criteria. Try clearing the filters.
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals and Toasts remain the same -->
+<div class="modal fade" id="priceAlertModal" tabindex="-1" aria-labelledby="priceAlertModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="priceAlertModalLabel">Set Price Alert</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="priceAlertForm" method="POST">
+            {% csrf_token %}
+            <input type="hidden" id="alertProductId" name="product_id">
+            <div class="mb-3">
+                <label for="desiredPrice" class="form-label">Your Desired Price (₹)</label>
+                <input type="number" class="form-control" id="desiredPrice" name="desired_price" step="0.01" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Set Alert</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="position-fixed top-50 start-50 translate-middle p-3" style="z-index: 11">
+  <div id="notificationToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="toast-header">
+      <strong class="me-auto">Notification</strong>
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+    <div class="toast-body"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const priceAlertModal = new bootstrap.Modal(document.getElementById('priceAlertModal'));
+    const priceAlertForm = document.getElementById('priceAlertForm');
+    const alertProductIdInput = document.getElementById('alertProductId');
+
+    const notificationToastEl = document.getElementById('notificationToast');
+    const notificationToast = new bootstrap.Toast(notificationToastEl);
+    const toastBody = notificationToastEl.querySelector('.toast-body');
+
+    function showToast(message) {
+        toastBody.textContent = message;
+        notificationToast.show();
+    }
+
+    document.querySelectorAll('.btn-set-alert').forEach(button => {
+        button.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            alertProductIdInput.value = productId;
+            priceAlertForm.action = `{% url 'dashboard:add_price_alert' product_id=0 %}`.replace('0', productId);
+            priceAlertModal.show();
+        });
+    });
+
+    priceAlertForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        const form = event.target;
+        fetch(form.action, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken },
+            body: new FormData(form)
+        })
+        .then(response => response.json())
+        .then(data => {
+            showToast(data.message);
+            if (data.status === 'success') priceAlertModal.hide();
+        });
+    });
+
+    document.querySelectorAll('.btn-add-to-cart').forEach(button => {
+        button.addEventListener('click', function() {
+            const offerId = this.dataset.offerId;
+            fetch("{% url 'dashboard:add_to_cart' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+                body: JSON.stringify({ 'offer_id': offerId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    showToast('Product added to cart!');
+                } else {
+                    showToast('Error: ' + data.message);
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-add-to-kit').forEach(button => {
+        button.addEventListener('click', function() {
+            const offerId = this.dataset.offerId;
+            fetch("{% url 'kit:add_to_kit' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+                body: JSON.stringify({ 'offer_id': offerId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    showToast('Product added to kit!');
+                } else {
+                    showToast('Error: ' + data.message);
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-add-to-wishlist').forEach(a => {
+        a.addEventListener('click', function(event) {
+            event.preventDefault();
+            const url = this.href;
+            fetch(url, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrftoken }
+            })
+            .then(response => response.json())
+            .then(data => {
+                showToast(data.message);
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-add-to-compare').forEach(button => {
+        button.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            fetch("{% url 'compare:add_to_compare' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+                body: JSON.stringify({ 'product_id': productId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                showToast(data.message);
+            });
+        });
+    });
+
+    // Update price range display
+    const priceRange = document.getElementById('priceRange');
+    const priceRangeValue = document.getElementById('price-range-value');
+    if (priceRange) {
+        priceRange.addEventListener('input', function() {
+            priceRangeValue.textContent = `₹${this.value}`;
+        });
+    }
+});
+</script>
+{% endblock %}
